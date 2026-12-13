@@ -1,22 +1,27 @@
 package org.uni.lu.messages;
 
-import org.uni.lu.Function;
+import org.uni.lu.DualFunction;
 import org.uni.lu.SenderType;
 
-public class ClientRequestMessage extends AbstractMessage {
-    private final Function function;
+public class ClientRequestMessage extends AbstractRequestMessage {
+    private final DualFunction function;
 
-    public ClientRequestMessage(Long messageId, Long senderId, Function function, Long sequenceNumber) {
+    public ClientRequestMessage(Long messageId, Long senderId, DualFunction function, Long sequenceNumber) {
         super(messageId, senderId, SenderType.CLIENT, sequenceNumber);
         this.function = function;
     }
 
-    public Function getFunction() {
+    public DualFunction getFunction() {
         return function;
     }
 
-    public byte[] canonicalBytes() {
-        String s = getSenderId() + "|" + getSequenceNumber() + "|" + function.canonical();
-        return s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    @Override
+    public Long getClientId() {
+        return getSenderId();
+    }
+
+    @Override
+    public String canonical() {
+        return "REQ|" + getSenderId() + "|" + getSequenceNumber() + "|" + function.canonical();
     }
 }

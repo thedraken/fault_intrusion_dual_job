@@ -13,7 +13,9 @@ public class Network {
     private static final Logger log = LoggerFactory.getLogger(Network.class);
 
     private final LinkedHashMap<AbstractSender, LinkedList<AbstractMessage>> queuedMessages;
+    private final List<DropRule> dropRules = new ArrayList<>();
     private long round = 0;
+    private long droppedMessages = 0;
 
     public Network() {
         this.queuedMessages = new LinkedHashMap<>();
@@ -27,26 +29,49 @@ public class Network {
         LinkedList<AbstractMessage> queue = queuedMessages.computeIfAbsent(sendToDevice, k -> new LinkedList<>());
         if (fromDevice instanceof Drone drone) {
             //Only add the message if it exists, do not add null values
-            drone.getBehaviour().apply(this, sendToDevice, message).ifPresent(queue::add);
+            drone.getBehaviour().apply(this, sendToDevice, message).ifPresent(m -> enqueue(fromDevice, sendToDevice, m, queue));
         } else {
-            queue.add(message);
+            enqueue(fromDevice, sendToDevice, message, queue);
         }
     }
 
-    public void broadcast(AbstractSender fromDevice, AbstractMessage message) {
+    public void broadcast(AbstractSender fromDevice, Cluster cluster, AbstractMessage message) {
         queuedMessages.forEach((k, v) -> {
-            if (k.getSenderType() == SenderType.DRONE) {
+            if (k.getSenderType() == SenderType.DRONE && cluster.contains(k.getId())) {
                 if (fromDevice instanceof Drone drone) {
                     //Only add the message if it exists, do not add null values
-                    drone.getBehaviour().apply(this, k, message).ifPresent(v::add);
+                    drone.getBehaviour().apply(this, k, message).ifPresent(m -> enqueue(fromDevice, k, m, v));
                 } else {
-                    v.add(message);
+                    enqueue(fromDevice, k, message, v);
                 }
             }
         });
     }
 
+    public void addDropRule(DropRule rule) {
+        dropRules.add(rule);
+    }
+
+    public void clearDropRules() {
+        dropRules.clear();
+    }
+
+    public long getDroppedMessages() {
+        return droppedMessages;
+    }
+
+    private void enqueue(AbstractSender from, AbstractSender to, AbstractMessage message, LinkedList<AbstractMessage> queue) {
+        if (dropRules.stream().anyMatch(rule -> rule.drop(from, to, message, round))) {
+            droppedMessages++;
+            log.trace("Round {}: dropped {} from {} {} to {} {}", round, message.getClass().getSimpleName(),
+                    from.getSenderType(), from.getId(), to.getSenderType(), to.getId());
+            return;
+        }
+        queue.add(message);
+    }
+
     public boolean step() {
+        round++;
         List<Map.Entry<AbstractSender, AbstractMessage>> deliveries = new ArrayList<>();
         queuedMessages.forEach((device, queue) -> {
             AbstractMessage message = queue.poll();
@@ -55,14 +80,12 @@ public class Network {
             }
         });
 
-        if (deliveries.isEmpty()) {
-            return false;
+        if (!deliveries.isEmpty()) {
+            log.debug("Round {}: delivering {} message(s)", round, deliveries.size());
         }
-
-        round++;
-        log.debug("Round {}: delivering {} message(s)", round, deliveries.size());
         deliveries.forEach(delivery -> delivery.getKey().receive(delivery.getValue()));
-        return true;
+        new ArrayList<>(queuedMessages.keySet()).forEach(device -> device.tick(round));
+        return !deliveries.isEmpty();
     }
 
     public boolean hasPendingMessages() {

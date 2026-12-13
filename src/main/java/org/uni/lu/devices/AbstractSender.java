@@ -1,5 +1,6 @@
 package org.uni.lu.devices;
 
+import org.uni.lu.Cluster;
 import org.uni.lu.Network;
 import org.uni.lu.SenderType;
 import org.uni.lu.messages.AbstractMessage;
@@ -50,11 +51,14 @@ public abstract class AbstractSender {
     }
 
     /**
-     * Broadcasts a message to every drone through the network and records it as sent
+     * Broadcasts a message to every drone in the cluster through the network and records it as sent
      */
-    public void broadcast(AbstractMessage message) {
+    public void broadcast(Cluster cluster, AbstractMessage message) {
         messagesSent.add(message);
-        network.broadcast(this, message);
+        network.broadcast(this, cluster, message);
+    }
+
+    public void tick(long round) {
     }
 
     public Long getSequenceNumber() {

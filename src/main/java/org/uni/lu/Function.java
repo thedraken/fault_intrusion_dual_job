@@ -17,6 +17,18 @@ public class Function {
         this.valueTwo = valueTwo;
     }
 
+    public FUNCTION_TYPE getFunctionType() {
+        return functionType;
+    }
+
+    public int getValueOne() {
+        return valueOne;
+    }
+
+    public int getValueTwo() {
+        return valueTwo;
+    }
+
     public int solve() {
         return switch (functionType) {
             case ADD -> valueOne + valueTwo;
