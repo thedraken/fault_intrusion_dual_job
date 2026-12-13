@@ -17,16 +17,18 @@ public class Main {
     private static final int numberOfRequests = 3;
     private static final long maxRounds = 20000;
 
-    static void main(String[] args) {
+    private static final Long seed = null;
 
-        //Pass a seed as the first argument to repeat a run exactly
-        long seed = args.length > 0 ? Long.parseLong(args[0]) : new Random().nextLong();
-        log.info("Using seed {}", seed);
+    static void main() {
+
+        //Update seed to the value needed, if not specified, uses a random seed instead
+        @SuppressWarnings("ConstantValue") long seedToUse = (seed == null ? new Random().nextLong() : seed);
+        log.info("Using seed {}", seedToUse);
 
         ClusterSetup firstSetup = ClusterSetup.honest("DS1", firstClusterFaultsAllowed);
         ClusterSetup secondSetup = ClusterSetup.honest("DS2", secondClusterFaultsAllowed);
 
-        Simulation simulation = new Simulation(seed, firstSetup, secondSetup, faultyChance, Timeouts.defaults());
+        Simulation simulation = new Simulation(seedToUse, firstSetup, secondSetup, faultyChance, Timeouts.defaults());
         RandomChecker randomChecker = simulation.getRandomChecker();
 
         for (int i = 0; i < numberOfRequests; i++) {
@@ -46,7 +48,7 @@ public class Main {
         }
         for (CompletedRequest completed : simulation.getClient().getCompleted()) {
             log.info("t={} {} -> {} ({})", completed.timestamp(), completed.function(), completed.result(),
-                    completed.isCorrect() ? "correct" : "WRONG");
+                    completed.isCorrect() ? "correct" : "wrong");
         }
         simulation.getDrones().forEach(drone -> log.info("{} drone {} [{}]: view {}, executed {}, stable checkpoint {}",
                 drone.getCluster(), drone.getId(), drone.getBehaviour().getBehaviourType(), drone.getView(),

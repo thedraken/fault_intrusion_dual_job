@@ -213,10 +213,10 @@ public class Drone extends AbstractSender {
 
     private void acceptPrePrepare(PrePrepareMessage prePrepare) {
         long sequence = prePrepare.getSequenceNumber();
-        if (!inWindow(sequence)) {
+        if (outWindow(sequence)) {
             return;
         }
-        if (!isWellFormed(prePrepare)) {
+        if (isNotWellFormed(prePrepare)) {
             log.warn("{} rejecting malformed pre-prepare for sequence {}", label(), sequence);
             return;
         }
@@ -242,7 +242,7 @@ public class Drone extends AbstractSender {
     }
 
     private void onPrepare(PrepareMessage prepare) {
-        if (!cluster.contains(prepare.getSenderId()) || !inWindow(prepare.getSequenceNumber())) {
+        if (!cluster.contains(prepare.getSenderId()) || outWindow(prepare.getSequenceNumber())) {
             return;
         }
         Slot slot = slots.computeIfAbsent(prepare.getSequenceNumber(), Slot::new);
@@ -251,7 +251,7 @@ public class Drone extends AbstractSender {
     }
 
     private void onCommit(CommitMessage commit) {
-        if (!cluster.contains(commit.getSenderId()) || !inWindow(commit.getSequenceNumber())) {
+        if (!cluster.contains(commit.getSenderId()) || outWindow(commit.getSequenceNumber())) {
             return;
         }
         Slot slot = slots.computeIfAbsent(commit.getSequenceNumber(), Slot::new);
@@ -339,7 +339,11 @@ public class Drone extends AbstractSender {
 
     private String executeFirstStage(ClientRequestMessage request) {
         Cluster downstream = cluster.getDownstream()
-                .orElseThrow(() -> new IllegalStateException(cluster + " has no downstream cluster to send F2 to"));
+                .orElseThrow(() -> {
+                    String message = String.format("%s has no downstream cluster to send F2 to", cluster);
+                    log.error(message);
+                    return new IllegalStateException(message);
+                });
         int firstResult = request.getFunction().first().solve();
         Function second = request.getFunction().buildSecond(firstResult);
         ForwardedRequestMessage forwarded = new ForwardedRequestMessage(getNextMessageId(), getId(), request.getClientId(),
@@ -355,7 +359,11 @@ public class Drone extends AbstractSender {
 
     private String executeSecondStage(ForwardedRequestMessage request) {
         Cluster upstream = cluster.getUpstream()
-                .orElseThrow(() -> new IllegalStateException(cluster + " has no upstream cluster to reply to"));
+                .orElseThrow(() -> {
+                    String message = String.format("%s has no upstream cluster to reply to", cluster);
+                    log.error(message);
+                    return new IllegalStateException(message);
+                });
         int result = request.getFunction().solve();
         ReplyMessage reply = new ReplyMessage(getNextMessageId(), getId(), SenderType.DRONE, view, request.digest(),
                 request.getClientId(), getId(), result, request.getTimestamp());
@@ -560,7 +568,7 @@ public class Drone extends AbstractSender {
             PrePrepareMessage e = expected.get(i);
             PrePrepareMessage r = received.get(i);
             if (!e.getSequenceNumber().equals(r.getSequenceNumber()) || !e.getDigest().equals(r.getDigest())
-                    || !e.getViewId().equals(r.getViewId()) || !e.getSenderId().equals(r.getSenderId()) || !isWellFormed(r)) {
+                    || !e.getViewId().equals(r.getViewId()) || !e.getSenderId().equals(r.getSenderId()) || isNotWellFormed(r)) {
                 return false;
             }
         }
@@ -627,7 +635,7 @@ public class Drone extends AbstractSender {
     private boolean isValidCertificate(PreparedCertificate certificate) {
         PrePrepareMessage prePrepare = certificate.prePrepare();
         Long primary = cluster.primaryFor(prePrepare.getViewId());
-        if (!prePrepare.getSenderId().equals(primary) || !isWellFormed(prePrepare)) {
+        if (!prePrepare.getSenderId().equals(primary) || isNotWellFormed(prePrepare)) {
             return false;
         }
         long prepares = certificate.prepares().stream()
@@ -641,12 +649,12 @@ public class Drone extends AbstractSender {
         return prepares >= cluster.prepareQuorum();
     }
 
-    private boolean isWellFormed(PrePrepareMessage prePrepare) {
+    private boolean isNotWellFormed(PrePrepareMessage prePrepare) {
         if (prePrepare.isNullRequest()) {
-            return PrePrepareMessage.NULL_DIGEST.equals(prePrepare.getDigest());
+            return !PrePrepareMessage.NULL_DIGEST.equals(prePrepare.getDigest());
         }
         AbstractRequestMessage request = prePrepare.getRequestMessage();
-        return request.digest().equals(prePrepare.getDigest()) && isValidRequest(request, prePrepare.getProof());
+        return !request.digest().equals(prePrepare.getDigest()) || !isValidRequest(request, prePrepare.getProof());
     }
 
     private boolean isValidRequest(AbstractRequestMessage request, List<ForwardedRequestMessage> proof) {
@@ -680,8 +688,8 @@ public class Drone extends AbstractSender {
         }
     }
 
-    private boolean inWindow(long sequence) {
-        return sequence > stableSequence && sequence <= stableSequence + LOG_WINDOW;
+    private boolean outWindow(long sequence) {
+        return sequence <= stableSequence || sequence > stableSequence + LOG_WINDOW;
     }
 
     private boolean isPrimary() {
