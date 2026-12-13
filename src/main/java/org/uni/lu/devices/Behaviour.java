@@ -1,6 +1,5 @@
 package org.uni.lu.devices;
 
-import org.uni.lu.AbstractSender;
 import org.uni.lu.Network;
 import org.uni.lu.RandomChecker;
 import org.uni.lu.messages.AbstractMessage;
@@ -18,9 +17,9 @@ public class Behaviour {
     private BehaviourType behaviourType;
 
     public Behaviour(BehaviourType behaviourType, RandomChecker randomChecker, double globalFaultyChance) {
-        this.behaviourType = behaviourType;
         this.randomChecker = randomChecker;
         this.globalFaultyChance = globalFaultyChance;
+        this.setBehaviourType(behaviourType);
     }
 
     public BehaviourType getBehaviourType() {
@@ -43,17 +42,17 @@ public class Behaviour {
             }
             case WRONG_RESULT -> {
                 if (message instanceof ReplyMessage replyMessage) {
-                    if (randomChecker.RandomValue() > faultyChance) {
+                    if (randomChecker.randomValue() < faultyChance) {
                         return Optional.of(new ReplyMessage(replyMessage.getMessageId(),
-                                replyMessage.getTimeStamp(),
                                 replyMessage.getSenderId(),
                                 replyMessage.getSenderType(),
                                 replyMessage.getViewId(),
-                                replyMessage.getSequenceNumber(),
                                 replyMessage.getDigest(),
                                 replyMessage.getClientId(),
                                 replyMessage.getReplicaId(),
-                                (int) (randomChecker.RandomValue() * 100)
+                                //Always differs from the real result, so the fault is never accidentally correct
+                                replyMessage.getResult() + 1 + randomChecker.randomIntValue(100),
+                                replyMessage.getSequenceNumber()
                         ));
                     }
                 }
@@ -61,22 +60,20 @@ public class Behaviour {
             case RANDOM_VOTES -> {
                 if (message instanceof PrepareMessage prepareMessage) {
                     return Optional.of(new PrepareMessage(prepareMessage.getMessageId(),
-                            prepareMessage.getTimeStamp(),
                             prepareMessage.getSenderId(),
                             prepareMessage.getSenderType(),
                             prepareMessage.getViewId(),
-                            prepareMessage.getSequenceNumber(),
                             "",
-                            prepareMessage.getReplicaId()));
+                            prepareMessage.getReplicaId(),
+                            prepareMessage.getSequenceNumber()));
                 } else if (message instanceof CommitMessage commitMessage) {
                     return Optional.of(new CommitMessage(commitMessage.getMessageId(),
-                            commitMessage.getTimeStamp(),
                             commitMessage.getSenderId(),
                             commitMessage.getSenderType(),
                             commitMessage.getViewId(),
-                            commitMessage.getSequenceNumber(),
                             "",
-                            commitMessage.getReplicaId()));
+                            commitMessage.getReplicaId(),
+                            commitMessage.getSequenceNumber()));
                 }
             }
         }

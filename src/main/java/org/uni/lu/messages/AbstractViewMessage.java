@@ -2,16 +2,16 @@ package org.uni.lu.messages;
 
 import org.uni.lu.SenderType;
 
+import java.util.Objects;
+
 public abstract class AbstractViewMessage extends AbstractMessage {
 
     private final Long viewId;
-    private final Long sequenceNumber;
     private final String digest;
 
-    public AbstractViewMessage(Long messageId, Long timeStamp, Long senderId, SenderType senderType, Long viewId, Long sequenceNumber, String digest) {
-        super(messageId, timeStamp, senderId, senderType);
+    public AbstractViewMessage(Long messageId, Long senderId, SenderType senderType, Long viewId, String digest, Long sequenceNumber) {
+        super(messageId, senderId, senderType, sequenceNumber);
         this.viewId = viewId;
-        this.sequenceNumber = sequenceNumber;
         this.digest = digest;
     }
 
@@ -19,11 +19,20 @@ public abstract class AbstractViewMessage extends AbstractMessage {
         return viewId;
     }
 
-    public Long getSequenceNumber() {
-        return sequenceNumber;
-    }
-
     public String getDigest() {
         return digest;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        if (!super.equals(o)) return false;
+        AbstractViewMessage that = (AbstractViewMessage) o;
+        return Objects.equals(getViewId(), that.getViewId()) && Objects.equals(getDigest(), that.getDigest());
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), getViewId(), getDigest());
     }
 }

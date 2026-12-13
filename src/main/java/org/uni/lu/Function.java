@@ -32,4 +32,14 @@ public class Function {
     public String canonical() {
         return functionType.name() + "|" + valueOne + "|" + valueTwo;
     }
+
+    @Override
+    public String toString() {
+        return "Function{" +
+                "functionType=" + functionType +
+                ", valueOne=" + valueOne +
+                ", valueTwo=" + valueTwo +
+                ", solved=" + solve() +
+                '}';
+    }
 }

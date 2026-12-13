@@ -10,11 +10,16 @@ public class RandomChecker {
         random = new Random();
     }
 
+    @SuppressWarnings("unused")
     public RandomChecker(long seedValue) {
         random = new Random(seedValue);
     }
 
-    public double RandomValue() {
+    public double randomValue() {
         return random.nextDouble();
+    }
+
+    public int randomIntValue(int bound) {
+        return random.nextInt(bound);
     }
 }

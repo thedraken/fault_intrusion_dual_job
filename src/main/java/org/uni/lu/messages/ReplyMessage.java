@@ -8,8 +8,11 @@ public class ReplyMessage extends AbstractViewMessage {
     private final Long replicaId;
     private final Integer result;
 
-    public ReplyMessage(Long messageId, Long timeStamp, Long senderId, SenderType senderType, Long viewId, Long sequenceNumber, String digest, Long clientId, Long replicaId, Integer result) {
-        super(messageId, timeStamp, senderId, senderType, viewId, sequenceNumber, digest);
+    /**
+     * @param sequenceNumber The timestamp t of the client request this reply answers
+     */
+    public ReplyMessage(Long messageId, Long senderId, SenderType senderType, Long viewId, String digest, Long clientId, Long replicaId, Integer result, Long sequenceNumber) {
+        super(messageId, senderId, senderType, viewId, digest, sequenceNumber);
         this.clientId = clientId;
         this.replicaId = replicaId;
         this.result = result;

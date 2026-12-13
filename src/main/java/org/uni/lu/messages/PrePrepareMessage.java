@@ -6,8 +6,8 @@ public class PrePrepareMessage extends AbstractViewMessage {
 
     private final ClientRequestMessage requestMessage;
 
-    public PrePrepareMessage(Long messageId, Long timeStamp, Long senderId, SenderType senderType, Long viewId, Long sequenceNumber, String digest, ClientRequestMessage requestMessage) {
-        super(messageId, timeStamp, senderId, senderType, viewId, sequenceNumber, digest);
+    public PrePrepareMessage(Long messageId, Long senderId, SenderType senderType, Long viewId, String digest, ClientRequestMessage requestMessage, Long sequenceNumber) {
+        super(messageId, senderId, senderType, viewId, digest, sequenceNumber);
         this.requestMessage = requestMessage;
     }
 

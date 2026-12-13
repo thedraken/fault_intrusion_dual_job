@@ -1,5 +1,6 @@
 package org.uni.lu;
 
+import org.uni.lu.devices.AbstractSender;
 import org.uni.lu.devices.Drone;
 import org.uni.lu.messages.AbstractMessage;
 
@@ -15,15 +16,14 @@ public class Network {
         this.queuedMessages = new HashMap<>();
     }
 
-    public Network(List<AbstractSender> senders) {
-        this.queuedMessages = new HashMap<>();
+    public void addSenders(List<AbstractSender> senders) {
         senders.forEach(sender -> this.queuedMessages.putIfAbsent(sender, new LinkedList<>()));
     }
 
     public void send(AbstractSender fromDevice, AbstractSender sendToDevice, AbstractMessage message) {
         queuedMessages.putIfAbsent(sendToDevice, new LinkedList<>());
         if (fromDevice instanceof Drone drone) {
-            queuedMessages.get(sendToDevice).add(drone.getBehaviour().apply(this, sendToDevice, message).orElse(null));
+            drone.getBehaviour().apply(this, sendToDevice, message).ifPresent(optMessage -> queuedMessages.get(sendToDevice).add(optMessage));
         } else {
             queuedMessages.get(sendToDevice).add(message);
         }
@@ -33,7 +33,8 @@ public class Network {
         queuedMessages.forEach((k, v) -> {
             if (k.getSenderType() == SenderType.DRONE) {
                 if (fromDevice instanceof Drone drone) {
-                    v.add(drone.getBehaviour().apply(this, k, message).orElse(null));
+                    //Only add the message if it exists, do not add null values
+                    drone.getBehaviour().apply(this, k, message).ifPresent(v::add);
                 } else {
                     v.add(message);
                 }
