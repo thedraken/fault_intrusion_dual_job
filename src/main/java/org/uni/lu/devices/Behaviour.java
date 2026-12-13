@@ -63,7 +63,7 @@ public class Behaviour {
                     return Optional.of(new ForwardedRequestMessage(forwarded.getMessageId(),
                             forwarded.getSenderId(),
                             forwarded.getClientId(),
-                            new Function(original.getFunctionType(), original.getValueOne() + COLLUDING_OFFSET, original.getValueTwo()),
+                            new Function(original.functionType(), original.valueOne() + COLLUDING_OFFSET, original.valueTwo()),
                             forwarded.getOriginDigest(),
                             forwarded.getSequenceNumber()));
                 }
@@ -86,9 +86,9 @@ public class Behaviour {
                 } else if (message instanceof ForwardedRequestMessage forwarded) {
                     if (randomChecker.randomValue() < faultyChance) {
                         Function original = forwarded.getFunction();
-                        Function tampered = new Function(original.getFunctionType(),
-                                original.getValueOne() + 1 + randomChecker.randomIntValue(10),
-                                original.getValueTwo());
+                        Function tampered = new Function(original.functionType(),
+                                original.valueOne() + 1 + randomChecker.randomIntValue(10),
+                                original.valueTwo());
                         return Optional.of(new ForwardedRequestMessage(forwarded.getMessageId(),
                                 forwarded.getSenderId(),
                                 forwarded.getClientId(),

@@ -1,32 +1,10 @@
 package org.uni.lu;
 
-public class Function {
+public record Function(FUNCTION_TYPE functionType, int valueOne, int valueTwo) {
 
     public enum FUNCTION_TYPE {
         ADD,
         SUBTRACT
-    }
-
-    private final FUNCTION_TYPE functionType;
-    private final int valueOne;
-    private final int valueTwo;
-
-    public Function(FUNCTION_TYPE functionType, int valueOne, int valueTwo) {
-        this.functionType = functionType;
-        this.valueOne = valueOne;
-        this.valueTwo = valueTwo;
-    }
-
-    public FUNCTION_TYPE getFunctionType() {
-        return functionType;
-    }
-
-    public int getValueOne() {
-        return valueOne;
-    }
-
-    public int getValueTwo() {
-        return valueTwo;
     }
 
     public int solve() {

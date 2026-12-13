@@ -1,28 +1,6 @@
 package org.uni.lu;
 
-public class DualFunction {
-
-    private final Function first;
-    private final Function.FUNCTION_TYPE secondType;
-    private final int secondValue;
-
-    public DualFunction(Function first, Function.FUNCTION_TYPE secondType, int secondValue) {
-        this.first = first;
-        this.secondType = secondType;
-        this.secondValue = secondValue;
-    }
-
-    public Function getFirst() {
-        return first;
-    }
-
-    public Function.FUNCTION_TYPE getSecondType() {
-        return secondType;
-    }
-
-    public int getSecondValue() {
-        return secondValue;
-    }
+public record DualFunction(Function first, Function.FUNCTION_TYPE secondType, int secondValue) {
 
     public Function buildSecond(int firstResult) {
         return new Function(secondType, firstResult, secondValue);

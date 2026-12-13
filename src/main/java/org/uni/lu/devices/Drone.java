@@ -45,7 +45,9 @@ public class Drone extends AbstractSender {
     public Drone(Long id, Behaviour startingBehaviour, Network network, Cluster cluster, Timeouts timeouts) {
         super(id, SenderType.DRONE, network);
         if (!cluster.contains(id)) {
-            throw new IllegalArgumentException("Drone " + id + " is not a member of " + cluster);
+            String message = String.format("Drone %d is not a member of %s", id, cluster);
+            log.error(message);
+            throw new IllegalArgumentException(message);
         }
         this.behaviour = startingBehaviour;
         this.cluster = cluster;
@@ -317,8 +319,11 @@ public class Drone extends AbstractSender {
                 outcome = switch (request) {
                     case ClientRequestMessage m -> executeFirstStage(m);
                     case ForwardedRequestMessage m -> executeSecondStage(m);
-                    default ->
-                            throw new IllegalStateException("Unknown request type " + request.getClass().getSimpleName());
+                    default -> {
+                        String message = String.format("Unknown request type %s", request.getClass().getSimpleName());
+                        log.error(message);
+                        throw new IllegalStateException(message);
+                    }
                 };
                 note = (cluster.isEntry() ? "agreed F1 and F2" : "agreed F2 can be worked on")
                         + " for client " + request.getClientId() + " t=" + request.getTimestamp();
@@ -335,14 +340,14 @@ public class Drone extends AbstractSender {
     private String executeFirstStage(ClientRequestMessage request) {
         Cluster downstream = cluster.getDownstream()
                 .orElseThrow(() -> new IllegalStateException(cluster + " has no downstream cluster to send F2 to"));
-        int firstResult = request.getFunction().getFirst().solve();
+        int firstResult = request.getFunction().first().solve();
         Function second = request.getFunction().buildSecond(firstResult);
         ForwardedRequestMessage forwarded = new ForwardedRequestMessage(getNextMessageId(), getId(), request.getClientId(),
                 second, request.digest(), request.getTimestamp());
         awaitingDownstream.put(new RequestKey(request.getClientId(), request.getTimestamp()),
                 new DownstreamWait(forwarded, request.digest(), now() + timeouts.downstream()));
         log.info("{} executed F1 {} = {} for client {} t={}, sending F2 {} to {}",
-                label(), request.getFunction().getFirst().canonical(), firstResult, request.getClientId(),
+                label(), request.getFunction().first().canonical(), firstResult, request.getClientId(),
                 request.getTimestamp(), second.canonical(), downstream);
         broadcast(downstream, forwarded);
         return String.valueOf(firstResult);
