@@ -1,19 +1,22 @@
 package org.uni.lu;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.uni.lu.devices.AbstractSender;
 import org.uni.lu.devices.Drone;
 import org.uni.lu.messages.AbstractMessage;
 
-import java.util.HashMap;
-import java.util.LinkedList;
-import java.util.List;
+import java.util.*;
 
 public class Network {
 
-    private final HashMap<AbstractSender, LinkedList<AbstractMessage>> queuedMessages;
+    private static final Logger log = LoggerFactory.getLogger(Network.class);
+
+    private final LinkedHashMap<AbstractSender, LinkedList<AbstractMessage>> queuedMessages;
+    private long round = 0;
 
     public Network() {
-        this.queuedMessages = new HashMap<>();
+        this.queuedMessages = new LinkedHashMap<>();
     }
 
     public void addSenders(List<AbstractSender> senders) {
@@ -21,11 +24,12 @@ public class Network {
     }
 
     public void send(AbstractSender fromDevice, AbstractSender sendToDevice, AbstractMessage message) {
-        queuedMessages.putIfAbsent(sendToDevice, new LinkedList<>());
+        LinkedList<AbstractMessage> queue = queuedMessages.computeIfAbsent(sendToDevice, k -> new LinkedList<>());
         if (fromDevice instanceof Drone drone) {
-            drone.getBehaviour().apply(this, sendToDevice, message).ifPresent(optMessage -> queuedMessages.get(sendToDevice).add(optMessage));
+            //Only add the message if it exists, do not add null values
+            drone.getBehaviour().apply(this, sendToDevice, message).ifPresent(queue::add);
         } else {
-            queuedMessages.get(sendToDevice).add(message);
+            queue.add(message);
         }
     }
 
@@ -40,5 +44,38 @@ public class Network {
                 }
             }
         });
+    }
+
+    public boolean step() {
+        List<Map.Entry<AbstractSender, AbstractMessage>> deliveries = new ArrayList<>();
+        queuedMessages.forEach((device, queue) -> {
+            AbstractMessage message = queue.poll();
+            if (message != null) {
+                deliveries.add(Map.entry(device, message));
+            }
+        });
+
+        if (deliveries.isEmpty()) {
+            return false;
+        }
+
+        round++;
+        log.debug("Round {}: delivering {} message(s)", round, deliveries.size());
+        deliveries.forEach(delivery -> delivery.getKey().receive(delivery.getValue()));
+        return true;
+    }
+
+    public boolean hasPendingMessages() {
+        return queuedMessages.values().stream().anyMatch(queue -> !queue.isEmpty());
+    }
+
+    public long getRound() {
+        return round;
+    }
+
+    public Optional<AbstractSender> getDevice(SenderType senderType, Long id) {
+        return queuedMessages.keySet().stream()
+                .filter(device -> device.getSenderType() == senderType && device.getId().equals(id))
+                .findFirst();
     }
 }

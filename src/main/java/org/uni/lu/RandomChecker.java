@@ -6,11 +6,6 @@ public class RandomChecker {
 
     private final Random random;
 
-    public RandomChecker() {
-        random = new Random();
-    }
-
-    @SuppressWarnings("unused")
     public RandomChecker(long seedValue) {
         random = new Random(seedValue);
     }

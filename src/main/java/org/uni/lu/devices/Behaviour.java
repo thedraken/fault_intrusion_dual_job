@@ -51,7 +51,7 @@ public class Behaviour {
                                 replyMessage.getClientId(),
                                 replyMessage.getReplicaId(),
                                 //Always differs from the real result, so the fault is never accidentally correct
-                                replyMessage.getResult() + 1 + randomChecker.randomIntValue(100),
+                                replyMessage.getResult() + 1 + randomChecker.randomIntValue(10),
                                 replyMessage.getSequenceNumber()
                         ));
                     }
